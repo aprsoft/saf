@@ -133,7 +133,9 @@ Route::middleware('auth')->group(function () {
     */
     Route::prefix('documents')->name('documents.')->controller(DocumentController::class)->group(function () {
 
-        Route::get('customer', 'index')->name('customer.index');
+        Route::get('customer/{customer}', 'index')->name('customer.index');
+        Route::get('customers', 'index')->name('customers.index');
+        
         Route::get('customer/create', 'create')->name('customer.create');
         Route::get('{document}', 'show')->name('show');
     });

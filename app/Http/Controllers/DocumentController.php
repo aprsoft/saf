@@ -18,21 +18,15 @@ class DocumentController extends Controller
         $hasParams  = ! empty($route->parameters());
 
 
-        $entity = $hasParams
-            ? null
-            : match ($route->getName()) {
+        $entity = match ($route->getName()) {
                 'documents.customers.index'   => 'customers',
-                'documents.supplier.index'   => 'suppliers',
-                'documents.customers.overdue' => 'overdue',
+                'documents.suppliers.index'   => 'suppliers',
+                'documents.customer.index'    => 'customer',
+                'documents.supplier.index'    => 'supplier',                
                 default                      => 'all',
             };
 
-        return view('documents.index', [
-            'entity'   => $entity,
-            'customer' => $customer,
-            'supplier' => $supplier,
-            'title'    => 'test'
-        ]); 
+        return view('documents.index', compact('entity', 'customer', 'supplier')); 
     }
 
     public function show(Document $document)
