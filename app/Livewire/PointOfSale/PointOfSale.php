@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\PointOfSale;
 
+use App\Livewire\Customers\CustomerSelector;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Document;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Documents;
 
+use App\Livewire\PointOfSale\PointOfSale;
 use App\Models\Company;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +16,7 @@ use Livewire\Component;
 final class DocumentTypeSelector extends Component
 {
     #[Locked]
-    public bool $cajaCentral = false;
+    public bool $contextoCobro = false;
 
     #[Locked]
     public string $type;
@@ -25,8 +26,8 @@ final class DocumentTypeSelector extends Component
 
     public function mount(): void
     {
-        Gate::authorize($this->cajaCentral ? 'payments.customer.create' : 'point-of-sale.show');
-        if ($this->cajaCentral) {
+        Gate::authorize($this->contextoCobro ? 'payments.customer.create' : 'point-of-sale.show');
+        if ($this->contextoCobro) {
             abort_unless(Company::query()->firstOrFail()->modo_cobro === 'CAJA_CENTRAL', 403);
         }
     }
@@ -41,12 +42,12 @@ final class DocumentTypeSelector extends Component
     {
         $opciones = [];
 
-        foreach (($this->cajaCentral ? [17 => 'Boleta electrónica', 15 => 'Factura electrónica', 18 => 'Guía de despacho (pendiente de habilitar)'] : PointOfSale::documentosPermitidos($this->type)) as $id => $nombre) {
+        foreach (($this->contextoCobro ? [17 => 'Boleta electrónica', 15 => 'Factura electrónica', 18 => 'Guía de despacho (pendiente de habilitar)'] : PointOfSale::documentosPermitidos($this->type)) as $id => $nombre) {
             $opciones[] = [
                 'id' => $id,
                 'nombre' => $nombre,
                 'seleccionado' => $this->tipoDocumento === $id,
-                'deshabilitado' => $this->cajaCentral && $id === 18,
+                'deshabilitado' => $this->contextoCobro && $id === 18,
             ];
         }
 

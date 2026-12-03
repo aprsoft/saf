@@ -19,7 +19,7 @@ use Livewire\Component;
 final class CustomerSelector extends Component
 {
     #[Locked]
-    public bool $cajaCentral = false;
+    public bool $contextoCobro = false;
 
     #[Reactive]
     public ?int $clienteId = null;
@@ -33,8 +33,8 @@ final class CustomerSelector extends Component
 
     public function mount(): void
     {
-        Gate::authorize($this->cajaCentral ? 'payments.customer.create' : 'point-of-sale.show');
-        if ($this->cajaCentral) {
+        Gate::authorize($this->contextoCobro ? 'payments.customer.create' : 'point-of-sale.show');
+        if ($this->contextoCobro) {
             abort_unless(Company::query()->firstOrFail()->modo_cobro === 'CAJA_CENTRAL', 403);
         }
     }

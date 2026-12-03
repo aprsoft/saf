@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Livewire\Payments\Customers\CreatePayment;
 use App\Livewire\Cashs\Customers\CashPayment;
-use App\Livewire\Documents\DocumentSummary;
+use App\Livewire\Documents\Customers\DocumentSummary;
 use App\Models\Customer;
 use App\Models\Detail;
 use App\Models\Document;
@@ -79,7 +79,7 @@ test('revisar el cobro no altera la nota ni crea pagos', function (): void {
 test('caja usa el resumen compartido y persiste descuento al aplicar', function (): void {
     $nota = nuevaNotaParaPruebaCaja(User::factory()->create());
     $cajero = cajeroPrueba();
-    Livewire::actingAs($cajero)->test(DocumentSummary::class, ['documentoId' => $nota->id, 'cajaCentral' => true])
+    Livewire::actingAs($cajero)->test(DocumentSummary::class, ['documentoId' => $nota->id, 'contextoCobro' => true])
         ->set('descuentoValor', '50')->call('aplicarDescuento')->assertHasNoErrors()->assertSee('$1.075');
     expect((int) $nota->fresh()->descuento_global_valor)->toBe(50);
     Livewire::actingAs($cajero)->test(CreatePayment::class, ['documentoId' => $nota->id])
@@ -89,7 +89,7 @@ test('caja usa el resumen compartido y persiste descuento al aplicar', function 
 
 test('caja rechaza descuento de 100 y acepta 99', function (): void {
     $nota = nuevaNotaParaPruebaCaja(User::factory()->create());
-    $resumen = Livewire::actingAs(cajeroPrueba())->test(DocumentSummary::class, ['documentoId' => $nota->id, 'cajaCentral' => true]);
+    $resumen = Livewire::actingAs(cajeroPrueba())->test(DocumentSummary::class, ['documentoId' => $nota->id, 'contextoCobro' => true]);
     $resumen->set('descuentoValor', '100')->call('aplicarDescuento')->assertHasErrors(['descuentoValor']);
     $resumen->set('descuentoValor', '99')->call('aplicarDescuento')->assertHasNoErrors();
     expect((int) $nota->fresh()->descuento_global_valor)->toBe(99)->and(Payment::query()->count())->toBe(0);
@@ -121,7 +121,7 @@ test('caja invalida una revision si cambia el descuento antes de confirmar', fun
     $nota = nuevaNotaParaPruebaCaja(User::factory()->create());
     $cajero = cajeroPrueba();
     $pago = Livewire::actingAs($cajero)->test(CreatePayment::class, ['documentoId' => $nota->id])->call('revisar')->assertHasNoErrors();
-    Livewire::actingAs($cajero)->test(DocumentSummary::class, ['documentoId' => $nota->id, 'cajaCentral' => true])
+    Livewire::actingAs($cajero)->test(DocumentSummary::class, ['documentoId' => $nota->id, 'contextoCobro' => true])
         ->set('descuentoValor', '10')->call('aplicarDescuento')->assertHasNoErrors();
     $pago->call('confirmarEmitirDte', $nota->id)->assertHasErrors(['documento']);
     expect($nota->errorDtes()->count())->toBe(0)->and(Payment::query()->count())->toBe(0);
@@ -162,7 +162,7 @@ test('caja muestra vuelto en efectivo y recalcula al aplicar descuento', functio
         ->set('form.montoRecibido', '5000')->assertSee('$2.850');
     expect($pago->instance()->vuelto())->toBe(2850);
 
-    Livewire::actingAs($cajero)->test(DocumentSummary::class, ['documentoId' => $nota->id, 'cajaCentral' => true])
+    Livewire::actingAs($cajero)->test(DocumentSummary::class, ['documentoId' => $nota->id, 'contextoCobro' => true])
         ->set('descuentoValor', '50')->call('aplicarDescuento')->assertHasNoErrors();
     $pago->dispatch('pos-summary-changed', id: $nota->id)->assertSee('$3.925');
     $pago->set('form.montoRecibido', '1000');

@@ -20,7 +20,7 @@ use Livewire\Component;
 final class DocumentSummary extends Component
 {
     #[Locked]
-    public bool $cajaCentral = false;
+    public bool $contextoCobro = false;
 
     #[Reactive]
     public ?int $documentoId = null;
@@ -31,8 +31,8 @@ final class DocumentSummary extends Component
 
     private function autorizar(): void
     {
-        Gate::authorize($this->cajaCentral ? 'payments.customer.create' : 'point-of-sale.show');
-        if ($this->cajaCentral) {
+        Gate::authorize($this->contextoCobro ? 'payments.customer.create' : 'point-of-sale.show');
+        if ($this->contextoCobro) {
             abort_unless(Company::query()->firstOrFail()->modo_cobro === 'CAJA_CENTRAL', 403);
         }
     }
@@ -53,10 +53,10 @@ final class DocumentSummary extends Component
         abort_unless($this->documentoId !== null, 409);
 
         $query = Document::query()->whereKey($this->documentoId)
-            ->when(! $this->cajaCentral, fn (Builder $query) => $query->where('user_id', auth()->id()))
-            ->whereIn('typedocument_id', $this->cajaCentral ? [2] : [2, 19])
+            ->when(! $this->contextoCobro, fn (Builder $query) => $query->where('user_id', auth()->id()))
+            ->whereIn('typedocument_id', $this->contextoCobro ? [2] : [2, 19])
             ->where('estado_documento', 'VIGENTE')
-            ->where('condicion_documento', $this->cajaCentral ? 'FINALIZADO' : 'EN PROCESO');
+            ->where('condicion_documento', $this->contextoCobro ? 'FINALIZADO' : 'EN PROCESO');
 
         return ($bloquear ? $query->lockForUpdate() : $query)->firstOrFail();
     }
@@ -111,8 +111,8 @@ final class DocumentSummary extends Component
 
     public function aplicarDescuento(): void
     {
-        Gate::authorize($this->cajaCentral ? 'payments.customer.create' : 'point-of-sale.show');
-        if ($this->cajaCentral) {
+        Gate::authorize($this->contextoCobro ? 'payments.customer.create' : 'point-of-sale.show');
+        if ($this->contextoCobro) {
             abort_unless(Company::query()->firstOrFail()->modo_cobro === 'CAJA_CENTRAL', 403);
         }
         $datos = $this->validate([

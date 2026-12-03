@@ -3,9 +3,9 @@
     @php($dinero = static fn (int|float $monto) => '$'.number_format((int) round($monto), 0, ',', '.'))
 
     <aside class="space-y-3">
-        <livewire:documents.document-type-selector type="CAJA_CENTRAL" :caja-central="true" :tipo-documento="$tipoDocumento" />
-        <livewire:customers.customer-selector :caja-central="true" :cliente-id="$clienteId" :nombre-referencia="$nombreReferencia" />
-        <livewire:documents.customers.document-summary :caja-central="true" :documento-id="$documentoId" />
+        <livewire:documents.document-type-selector type="CAJA_CENTRAL" :contexto-cobro="true" :tipo-documento="$tipoDocumento" />
+        <livewire:customers.customer-selector :contexto-cobro="true" :cliente-id="$clienteId" :nombre-referencia="$nombreReferencia" />
+        <livewire:documents.customers.document-summary :contexto-cobro="true" :documento-id="$documentoId" />
 
         @error('nombreReferencia') <p role="alert" class="text-sm text-red-600">{{ $message }}</p> @enderror
 

@@ -7,9 +7,9 @@
         :key="'pos-items-'.$operacion" />
     <aside class="space-y-3">      
 
-        <livewire:documents.document-type-selector type="CAJA_CENTRAL" :caja-central="true" :tipo-documento="$tipoDocumento" />
-        <livewire:customers.customer-selector :caja-central="true" :cliente-id="$clienteId" :nombre-referencia="$nombreReferencia" />
-        <livewire:documents.customers.document-summary :caja-central="false" :documento-id="$documentoId" />
+        <livewire:documents.document-type-selector :type="$type" :contexto-cobro="false" :tipo-documento="$tipoDocumento" />
+        <livewire:customers.customer-selector :contexto-cobro="false" :cliente-id="$clienteId" :nombre-referencia="$nombreReferencia" />
+        <livewire:documents.customers.document-summary :contexto-cobro="false" :documento-id="$documentoId" />
 
         @if ($advertencia !== '')
             <p role="alert" class="text-sm text-amber-600">{{ $advertencia }}</p>

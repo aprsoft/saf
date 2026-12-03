@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Livewire\PointOfSale\SalesItemSelector;
-use App\Livewire\Documents\DocumentSummary;
+use App\Livewire\ProductsAndServices\SalesItemSelector;
+use App\Livewire\Documents\Customers\DocumentSummary;
 use App\Livewire\PointOfSale\PointOfSale;
-use App\Livewire\PointOfSale\DocumentTypeSelector;
+use App\Livewire\Documents\DocumentTypeSelector;
 use App\Models\Company;
 use App\Models\Customer;
-use App\Livewire\PointOfSale\CustomerSelector;
+use App\Livewire\Customers\CustomerSelector;
 use App\Models\Detail;
 use App\Models\Document;
 use App\Models\PriceList;
@@ -340,7 +340,7 @@ test('el POS compone las acciones y el pago como componentes independientes', fu
 
 test('las acciones comerciales no renderizan el procesador de pago', function (): void {
     empresaPosPrueba('CAJA_INTEGRADA');
-    Livewire::actingAs(usuarioPosPrueba())->test(\App\Livewire\PointOfSale\DocumentActions::class, [
+    Livewire::actingAs(usuarioPosPrueba())->test(\App\Livewire\Documents\DocumentActions::class, [
         'type' => 'CAJA_INTEGRADA', 'tipoDocumento' => 17,
     ])->assertSee('Recuperar')->assertSee('Dejar en espera')->assertSee('Anular')
         ->assertDontSee('Medio de pago')->assertDontSee('Pagar');
@@ -360,7 +360,7 @@ test('una operación en espera se puede recuperar conservando los detalles', fun
     Livewire::actingAs($user)->test(SalesItemSelector::class)
         ->call('abrirProducto', $producto->id)->call('guardarItem')->assertHasNoErrors();
     $documento = Document::query()->sole();
-    Livewire::actingAs($user)->test(\App\Livewire\PointOfSale\DocumentActions::class, [
+    Livewire::actingAs($user)->test(\App\Livewire\Documents\DocumentActions::class, [
         'type' => 'CAJA_CENTRAL', 'tipoDocumento' => 2, 'documentoId' => $documento->id,
     ])->call('dejarEnEspera')->assertDispatched('pos-operation-completed');
     expect($documento->fresh()->condicion_documento)->toBe('PENDIENTE');
@@ -415,3 +415,17 @@ test('el vuelto del POS se actualiza al modificar los items', function (): void 
     $items->call('editarItem', $nota->details()->sole()->id)->set('cantidad', '2')->call('guardarItem')->assertHasNoErrors();
     $pago->dispatch('pos-items-changed', id: $nota->id)->assertSee('$2.620');
 });
+
+test('el resumen de venta consulta documentos en proceso en ambas modalidades', function (string $modo): void {
+    empresaPosPrueba($modo);
+    $user = usuarioPosPrueba();
+    DB::table('typedocuments')->insertOrIgnore(['id' => 2, 'name' => 'NOTA DE VENTA', 'transacciontype' => 'INGRESO']);
+    $producto = productoPosPrueba();
+    $pos = Livewire::actingAs($user)->test(PointOfSale::class, ['type' => $modo]);
+    Livewire::actingAs($user)->test(SalesItemSelector::class)
+        ->call('abrirProducto', $producto->id)->call('guardarItem')->assertHasNoErrors();
+    $documento = Document::query()->sole();
+    $pos->dispatch('pos-items-changed', id: $documento->id)->assertSet('documentoId', $documento->id)->assertStatus(200);
+    Livewire::actingAs($user)->test(DocumentSummary::class, ['documentoId' => $documento->id, 'contextoCobro' => false])
+        ->assertSee('$1.190');
+})->with(['CAJA_CENTRAL', 'CAJA_INTEGRADA']);
