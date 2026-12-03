@@ -32,6 +32,6 @@ class Supplier extends Model
 
 	public function isCompany(): bool
 	{
-        return ($this->condicion_proveedor === 'EMPRESA')? true:false;
+        return ($this->tipo_proveedor === 'EMPRESA')? true:false;
     }
 }

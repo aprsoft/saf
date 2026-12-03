@@ -32,12 +32,12 @@ class Customer extends Model
 
 	public function getRutDteAttribute(): string
 	{
-		return Rut::parse($this->rut)->format();
+		return Rut::parse($this->rut)->format(Rut::FORMAT_WITH_DASH);
 	}
 
 	public function setRutAttribute($value)
 	{
-        $this->attributes['rut'] = Rut::parse($value)->format(Rut::FORMAT_WITH_DASH);
+        $this->attributes['rut'] = $value === null || $value === '' ? null : Rut::parse($value)->format(Rut::FORMAT_WITH_DASH);
 		// Rut::parse('12.345.678-5')->normalize(); //return '123456785'
     }
 

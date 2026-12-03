@@ -3,7 +3,7 @@
 namespace App\Livewire\Suppliers;
 
 use App\Models\Supplier;
-use Freshwork\ChileanBundle\Rut;
+use App\Support\RutInput;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -59,28 +59,42 @@ class SupplierForm extends Component
     public function updatedFieldsRut(): void
     {
         Gate::authorize($this->supplierId === null ? 'suppliers.create' : 'suppliers.edit');
-        $this->validateRut();
+        $this->resetValidation('fields.rut');
+        $value = $this->fields['rut'] ?? '';
+        if (! is_string($value)) {
+            return;
+        }
+
+        // Without a separator, eight digits may still be an incomplete RUT.
+        $raw = str_replace(['.', ' ', '-'], '', $value);
+        if (! preg_match('/^[0-9.]+-[0-9kK]$/D', $value) && strlen($raw) < 9 && ! preg_match('/[kK]$/D', $raw)) {
+            return;
+        }
+
+        if ($this->validateRut()) {
+            $this->fields['rut'] = RutInput::display($this->fields['rut']);
+        }
     }
 
     private function validateRut(): bool
     {
         $this->resetValidation('fields.rut');
         $this->validate(['fields.rut' => ['required', 'string', 'max:20']]);
-        $rut = trim($this->fields['rut'] ?? '');
-        if ($rut !== '') {
-            $rut = strtoupper(str_replace(['.', ' ', '-'], '', $rut));
-            if (! preg_match('/^[0-9]{1,8}[0-9K]$/D', $rut) || ! Rut::parse($rut)->validate()) {
-                $this->addError('fields.rut', 'El RUT no es válido.');
-                return false;
-            }
-            $rut = Rut::parse($rut)->format(Rut::FORMAT_WITH_DASH);
-            if ($rut === '66666666-6') {
-                $this->addError('fields.rut', 'El RUT está reservado.');
-                return false;
-            }
-        }
-        $this->fields['rut'] = $rut === '' ? null : $rut;
+        $value = trim($this->fields['rut'] ?? '');
+        if ($value === '') {
+            $this->fields['rut'] = null;
 
+            return true;
+        }
+
+        $rut = RutInput::normalize($value);
+        if ($rut === null || $rut === '66666666-6') {
+            $this->addError('fields.rut', 'El RUT no es válido o está reservado.');
+
+            return false;
+        }
+
+        $this->fields['rut'] = $rut;
         $this->validateOnly('fields.rut', [
             'fields.rut' => ['required', 'string', 'max:10', Rule::unique('suppliers', 'rut')->ignore($this->supplierId)],
         ]);
