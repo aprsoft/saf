@@ -34,14 +34,13 @@ function qzTestDocument(User $user, string $state): Document
         'ted' => '<TED><DD><CAF>test</CAF></DD><FRMT>test</FRMT></TED>',
     ]);
 
-    DB::table('dte_emission_attempts')->insert([
-        'document_id' => $document->id,
-        'idempotency_key' => 'test-'.$document->id,
-        'estado' => $state,
-        'folio' => 123,
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
+    if (in_array($state, ['ENVIANDO', 'INCIERTA'], true)) {
+        $document->errorDtes()->create([
+            'error' => json_encode(['saf_emision' => $state], JSON_THROW_ON_ERROR),
+        ]);
+    } elseif ($state === 'RECHAZADA') {
+        $document->update(['folio' => null, 'ted' => null]);
+    }
 
     return $document;
 }
@@ -72,6 +71,16 @@ test('impresión rechaza DTE sin emisión confirmada', function (string $state):
         ->postJson(route('printing.qz.prepare'), qzRequest($document->id))
         ->assertConflict();
 })->with(['ENVIANDO', 'RECHAZADA', 'INCIERTA']);
+
+test('impresión rechaza DTE sin folio o sin TED', function (array $attributes): void {
+    $user = qzTestUser();
+    $document = qzTestDocument($user, 'CONFIRMADA');
+    $document->update($attributes);
+
+    $this->actingAs($user)
+        ->postJson(route('printing.qz.prepare'), qzRequest($document->id))
+        ->assertConflict();
+})->with([[['folio' => null]], [['ted' => null]]]);
 
 test('impresión aplica permisos de la clase PDF', function (): void {
     $user = User::factory()->create();

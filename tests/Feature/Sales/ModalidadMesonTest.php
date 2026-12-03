@@ -14,10 +14,9 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Dte\Post\Classes\DteResponse;
 use App\Services\Dte\Post\DtePostManager;
-use App\Services\Sales\CheckoutService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 
 function configurarCaja(string $modo): Company
 {
@@ -135,55 +134,48 @@ test('otro vendedor no puede abrir un cobro integrado ajeno', function (): void 
         ->assertStatus(409);
 });
 
-test('un rechazo DTE queda registrado y bloquea el reenvío', function (): void {
+test('un rechazo DTE queda registrado y permite corregir la nota', function (): void {
     configurarCaja('CAJA_INTEGRADA');
     $user = User::factory()->create();
-    [$nota, $cliente] = notaParaCajaIntegrada($user);
+    Permission::findOrCreate('point-of-sale.show', 'web');
+    $user->givePermissionTo('point-of-sale.show');
+    [$nota] = notaParaCajaIntegrada($user);
 
     $manager = Mockery::mock(DtePostManager::class);
     $manager->shouldReceive('send')->once()
         ->andReturn(new DteResponse(accepted: false, message: 'Rechazo de prueba'));
     app()->instance(DtePostManager::class, $manager);
 
-    $datos = [
-        'tipoDocumento' => 17, 'formaPago' => 'EFECTIVO',
-        'montoRecibido' => '11900',
-        'descuentoTipo' => 'porcentaje', 'descuentoValor' => '0',
-    ];
-    $service = app(CheckoutService::class);
+    Livewire::actingAs($user)->test(CreatePayment::class, ['documentoId' => $nota->id, 'tipoDocumento' => 17])
+        ->set('form.formaPago', 'EFECTIVO')->set('form.montoRecibido', '11900')
+        ->call('pagar')->assertHasErrors('documento')->assertNotDispatched('qz-print');
 
-    expect(fn () => $service->cobrar($nota->id, $user->id, true, $datos, $cliente))
-        ->toThrow(ValidationException::class);
-
-    expect(DB::table('dte_emission_attempts')->where('document_id', $nota->id)->value('estado'))
-        ->toBe('RECHAZADA');
-    expect($nota->fresh()->typedocument_id)->toBe(2)
+    expect($nota->errorDtes()->where('error->saf_emision', 'RECHAZADA')->exists())->toBeTrue()
+        ->and($nota->fresh()->puedePagar())->toBeTrue()
         ->and(Payment::query()->count())->toBe(0);
-
-    expect(fn () => $service->cobrar($nota->id, $user->id, true, $datos, $cliente))
-        ->toThrow(ValidationException::class);
 });
 
 test('una respuesta positiva sin XML bloquea reenvío sin crear pagos', function (): void {
     configurarCaja('CAJA_INTEGRADA');
     $user = User::factory()->create();
-    [$nota, $cliente] = notaParaCajaIntegrada($user);
+    Permission::findOrCreate('point-of-sale.show', 'web');
+    $user->givePermissionTo('point-of-sale.show');
+    [$nota] = notaParaCajaIntegrada($user);
 
     $manager = Mockery::mock(DtePostManager::class);
     $manager->shouldReceive('send')->once()
         ->andReturn(new DteResponse(accepted: true, folio: 1234, xml: null));
     app()->instance(DtePostManager::class, $manager);
 
-    expect(fn () => app(CheckoutService::class)->cobrar(
-        $nota->id, $user->id, true,
-        ['tipoDocumento' => 17, 'formaPago' => 'EFECTIVO',
-            'montoRecibido' => '11900', 'descuentoTipo' => 'porcentaje',
-            'descuentoValor' => '0'], $cliente
-    ))->toThrow(ValidationException::class);
+    $component = Livewire::actingAs($user)->test(CreatePayment::class, ['documentoId' => $nota->id, 'tipoDocumento' => 17])
+        ->set('form.formaPago', 'EFECTIVO')->set('form.montoRecibido', '11900')
+        ->call('pagar')->assertHasErrors('documento')->assertNotDispatched('qz-print');
 
-    expect(DB::table('dte_emission_attempts')->where('document_id', $nota->id)->value('estado'))
-        ->toBe('INCIERTA');
-    expect(Payment::query()->count())->toBe(0);
+    expect($nota->errorDtes()->where('error->saf_emision', 'INCIERTA')->exists())->toBeTrue()
+        ->and($nota->fresh()->puedePagar())->toBeFalse()
+        ->and(Payment::query()->count())->toBe(0);
+
+    $component->call('pagar')->assertHasErrors('documento');
 });
 
 test('la caja integrada confirma el tipo elegido en un modal compacto', function (): void {
