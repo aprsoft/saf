@@ -54,7 +54,7 @@ class MenuHelper
                         'pro' => false,
                     ],
                     [
-                        'name' => 'Crear Cliente',
+                        'name' => 'Crear Proveedor',
                         'path' => route('suppliers.create', absolute: false),
                         'permission' => 'suppliers.create',
                         'pro' => false,

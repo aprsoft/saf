@@ -59,6 +59,10 @@ class AdminRolePermissionSeeder extends Seeder
             'customers.show',
             'customers.create',
             'customers.edit',
+            'suppliers.index',
+            'suppliers.show',
+            'suppliers.create',
+            'suppliers.edit',
             'point-of-sale.show',
 
             // Documentos comunes

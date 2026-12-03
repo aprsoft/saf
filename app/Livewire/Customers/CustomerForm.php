@@ -34,21 +34,9 @@ class CustomerForm extends Component
         $customer = $this->customerId === null ? new Customer : Customer::findOrFail($this->customerId);
         abort_if($customer->exists && $customer->isGeneric(), 403);
 
-        $this->validate(['fields.rut' => ['nullable', 'string', 'max:20']]);
-        $rut = trim($this->fields['rut'] ?? '');
-        if ($rut !== '') {
-            $rut = strtoupper(str_replace(['.', ' ', '-'], '', $rut));
-            if (! preg_match('/^[0-9]{1,8}[0-9K]$/D', $rut) || ! Rut::parse($rut)->validate()) {
-                $this->addError('fields.rut', 'El RUT no es válido.');
-                return;
-            }
-            $rut = Rut::parse($rut)->format(Rut::FORMAT_WITH_DASH);
-            if ($rut === '66666666-6') {
-                $this->addError('fields.rut', 'El RUT está reservado.');
-                return;
-            }
+        if (! $this->validateRut()) {
+            return;
         }
-        $this->fields['rut'] = $rut === '' ? null : $rut;
         $validated = $this->validate([
             'fields.rut' => ['nullable', 'string', 'max:10', Rule::unique('customers', 'rut')->ignore($customer->id)],
             'fields.nombres' => ['required', 'string', 'max:255', Rule::notIn(['CLIENTE GENERICO'])],
@@ -78,6 +66,38 @@ class CustomerForm extends Component
 
         session()->flash('success', 'Cliente guardado correctamente.');
         $this->redirectRoute('customers.index');
+    }
+
+    public function updatedFieldsRut(): void
+    {
+        Gate::authorize($this->customerId === null ? 'customers.create' : 'customers.edit');
+        $this->validateRut();
+    }
+
+    private function validateRut(): bool
+    {
+        $this->resetValidation('fields.rut');
+        $this->validate(['fields.rut' => ['nullable', 'string', 'max:20']]);
+        $rut = trim($this->fields['rut'] ?? '');
+        if ($rut !== '') {
+            $rut = strtoupper(str_replace(['.', ' ', '-'], '', $rut));
+            if (! preg_match('/^[0-9]{1,8}[0-9K]$/D', $rut) || ! Rut::parse($rut)->validate()) {
+                $this->addError('fields.rut', 'El RUT no es válido.');
+                return false;
+            }
+            $rut = Rut::parse($rut)->format(Rut::FORMAT_WITH_DASH);
+            if ($rut === '66666666-6') {
+                $this->addError('fields.rut', 'El RUT está reservado.');
+                return false;
+            }
+        }
+        $this->fields['rut'] = $rut === '' ? null : $rut;
+
+        $this->validateOnly('fields.rut', [
+            'fields.rut' => ['nullable', 'string', 'max:10', Rule::unique('customers', 'rut')->ignore($this->customerId)],
+        ]);
+
+        return true;
     }
 
     public function render()
