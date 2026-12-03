@@ -76,6 +76,8 @@ class EditCompany extends Component
         $company->update($attributes);
         $this->apikey = '';
         session()->flash('success', 'Configuración guardada correctamente.');
+
+        $this->redirectRoute('dashboard');
     }
 
     public function render(): View

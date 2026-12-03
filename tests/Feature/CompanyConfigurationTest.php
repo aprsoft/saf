@@ -65,7 +65,8 @@ it('loads the only company directly and preserves its hidden API key', function 
         ->set('fields.modo_cobro', 'CAJA_INTEGRADA')
         ->set('fields.id', $company->id + 1)
         ->call('save')->assertHasNoErrors()
-        ->assertSee('Configuración guardada correctamente.');
+        ->assertRedirect(route('dashboard'));
+    expect(session('success'))->toBe('Configuración guardada correctamente.');
     expect($company->refresh()->razon_social)->toBe('Empresa actualizada');
     expect($company->modo_cobro)->toBe('CAJA_INTEGRADA');
     expect($company->apikey)->toBe('clave-ficticia');
@@ -76,7 +77,8 @@ it('replaces the API key and clears it from component state', function () {
     $company = configurationCompany();
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
         ->set('apikey', 'nueva-clave-ficticia')
-        ->call('save')->assertHasNoErrors()->assertSet('apikey', '');
+        ->call('save')->assertHasNoErrors()->assertSet('apikey', '')
+        ->assertRedirect(route('dashboard'));
     expect($company->refresh()->apikey)->toBe('nueva-clave-ficticia');
 });
 
@@ -86,7 +88,7 @@ it('saves the checkout mode without the removed point of sale field', function (
 
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
         ->set('fields.modo_cobro', $selectedMode)
-        ->call('save')->assertHasNoErrors();
+        ->call('save')->assertHasNoErrors()->assertRedirect(route('dashboard'));
 
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
         ->assertSet('fields.modo_cobro', $selectedMode);
@@ -102,7 +104,7 @@ it('rejects invalid company settings without saving', function (string $field, m
     $original = $company->refresh()->getAttributes();
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
         ->set('fields.'.$field, $value)
-        ->call('save')->assertHasErrors('fields.'.$field);
+        ->call('save')->assertHasErrors('fields.'.$field)->assertNoRedirect();
     expect($company->refresh()->getAttributes())->toBe($original);
 })->with([
     'required name' => ['razon_social', ''],
