@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Livewire\PointOfSale;
+namespace App\Livewire\Documents;
 
 use App\Models\Company;
 use Illuminate\Contracts\View\View;
@@ -55,6 +55,6 @@ final class DocumentTypeSelector extends Component
 
     public function render(): View
     {
-        return view('livewire.point-of-sale.document-type-selector');
+        return view('livewire.documents.document-type-selector');
     }
 }

@@ -5,7 +5,8 @@
             @if (! $buscando)
                 <button type="button" wire:click="abrirBusqueda" aria-label="Buscar cliente"
                         class="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-gray-300 px-3 text-left text-sm dark:border-gray-600 dark:bg-gray-900">
-                    <span class="min-w-0 truncate">{{ trim($this->cliente?->fullName ?? 'Seleccionar cliente') }} · {{ $this->cliente?->rut }}</span>
+                    {{-- <span class="min-w-0 truncate">{{ trim($this->cliente?->fullName ?? 'Seleccionar cliente') }} · {{ $this->cliente?->rut }}</span> --}}
+                    <span class="min-w-0 truncate">{{ trim($this->cliente?->fullName ?? 'Seleccionar cliente') }} </span>
                     <svg class="size-4 shrink-0 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
                 </button>
             @else

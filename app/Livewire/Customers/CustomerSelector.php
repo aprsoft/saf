@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Livewire\PointOfSale;
+namespace App\Livewire\Customers;
 
 use App\Models\Customer;
 use App\Models\Company;
@@ -105,6 +105,6 @@ final class CustomerSelector extends Component
 
     public function render(): View
     {
-        return view('livewire.point-of-sale.customer-selector');
+        return view('livewire.customers.customer-selector');
     }
 }

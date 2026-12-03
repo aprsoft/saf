@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Livewire\PointOfSale;
+namespace App\Livewire\Documents;
 
 use App\Models\Company;
 use App\Models\Document;
@@ -113,6 +113,6 @@ final class DocumentActions extends Component
 
     public function render(): View
     {
-        return view('livewire.point-of-sale.document-actions');
+        return view('livewire.documents.document-actions');
     }
 }
