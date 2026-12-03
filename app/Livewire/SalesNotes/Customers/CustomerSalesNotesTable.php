@@ -21,8 +21,8 @@ use PowerComponents\LivewirePowerGrid\Facades\Rule;
 
 final class CustomerSalesNotesTable extends PowerGridComponent
 {
-    public string $tableName = 'customerSalesNotesTable'; 
-    public ?string $entity;
+    public string  $tableName = 'customerSalesNotesTable'; 
+    public string $entity = 'cash';
 
     public function setUp(): array
     {
@@ -57,7 +57,8 @@ final class CustomerSalesNotesTable extends PowerGridComponent
         return PowerGrid::fields()
             ->add('id')
             ->add('rut', fn ($doc) => $doc->rut)
-            ->add('razon_social', fn ($doc) =>$doc->fullNameEntity)            
+            ->add('razon_social', fn ($doc) =>$doc->fullNameEntity)  
+            ->add('nombre_referencia')            
             ->add('fecha')
             ->add('total_format', fn ($doc) =>Number::currency($doc->total, in: 'CLP', locale: 'es_CL'));  
     }     
@@ -67,7 +68,7 @@ final class CustomerSalesNotesTable extends PowerGridComponent
     {     
     
         return array_filter([
-            Column::make('ID', 'id')
+            Column::make('N°', 'id')
                 ->sortable()
                 ->searchable(),
             Column::make('RUT', 'rut')
@@ -82,7 +83,17 @@ final class CustomerSalesNotesTable extends PowerGridComponent
                         COALESCE(customers.apellido_paterno, suppliers.apellido_paterno),
                         COALESCE(customers.apellido_materno, suppliers.apellido_materno)
                     ) LIKE CONCAT('%', REPLACE(?, ' ', '%'), '%')
-                "),             
+                "),  
+            Column::make('Referencia', 'nombre_referencia')
+                ->sortable()
+                ->searchableRaw("
+                    CONCAT_WS(
+                        ' ',
+                        COALESCE(customers.nombres, suppliers.nombres),
+                        COALESCE(customers.apellido_paterno, suppliers.apellido_paterno),
+                        COALESCE(customers.apellido_materno, suppliers.apellido_materno)
+                    ) LIKE CONCAT('%', REPLACE(?, ' ', '%'), '%')
+                "),
                     
             Column::make('Fecha', 'fecha')
                 ->sortable()
@@ -120,7 +131,7 @@ final class CustomerSalesNotesTable extends PowerGridComponent
                         'id'           => $row->id,
                         'name'         => 'Nota de Venta N° '.$row->id,
                         'confirmEvent' => 'restore-sales-note-pos',
-                        'title'        => 'Restaurar Nota de Vneta',
+                        'title'        => 'Restaurar Nota de Venta',
                         'message'      => '¿Está seguro de que desea devolver esta Nota de Venta?',
                        
                     ]
@@ -136,10 +147,10 @@ final class CustomerSalesNotesTable extends PowerGridComponent
             // Hide button edit for ID 1
             Rule::button('payment')
                 ->hide()
-                ->when(fn() => $this->entity === 'cash'),                
+                ->when(fn() => $this->entity != 'cash'),                
             Rule::button('edit')
                 ->hide()
-                ->when(fn() => $this->entity === 'cash'),     
+                ->when(fn() => $this->entity != 'cash'),     
                           
         ];
     }

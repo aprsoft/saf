@@ -25,8 +25,7 @@ final class CustomerDocumentsTable extends PowerGridComponent
     public ?string  $type        = null;
     public Customer $customer;
     public ?bool    $boolPayment = true;
-
-    public string   $sortField = 'id';
+    public string   $sortField   = 'id';
     public string   $sortDirection = 'desc';
 
 

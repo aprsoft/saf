@@ -13,7 +13,7 @@ class SalesNoteController extends Controller
         $hasParams  = ! empty($route->parameters());
 
         $entity = match ($route->getName()) {
-                'cashs.customers.sales-note.index'   => 'cash',                
+                'cashs.customers.sales-note.index' => 'cash',                
             };
 
 
