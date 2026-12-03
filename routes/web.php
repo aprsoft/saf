@@ -201,10 +201,16 @@ Route::middleware('auth')->group(function () {
     | Caja
     |----------------------------------------------------------------------
     */
-    Route::prefix('cashs')->name('cashs.')->controller(CashController::class)->group(function () {
+    // Route::prefix('cashs')->name('cashs.')->controller(CashController::class)->group(function () {
+
+    //     Route::get('customers/sales-note', 'index')->name('customers.sales-note.index');
+    // });
+
+    Route::prefix('cashs')->name('cashs.')->controller(SalesNoteController::class)->group(function () {
 
         Route::get('customers/sales-note', 'index')->name('customers.sales-note.index');
     });
+
 
     /*
     |----------------------------------------------------------------------

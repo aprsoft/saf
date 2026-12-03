@@ -2,10 +2,10 @@
 
 namespace App\Livewire\SalesNotes\Customers;
 
+use App\Models\Company;
 use App\Models\Document;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Livewire\Attributes\On;
 use PowerComponents\LivewirePowerGrid\Button;
@@ -14,12 +14,15 @@ use PowerComponents\LivewirePowerGrid\Components\SetUp\Responsive;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\PowerGridFields;
+use PowerComponents\LivewirePowerGrid\Facades\Rule;
+
 
 
 
 final class CustomerSalesNotesTable extends PowerGridComponent
 {
-    public string $tableName = 'customerSalesNotesTable';  
+    public string $tableName = 'customerSalesNotesTable'; 
+    public ?string $entity;
 
     public function setUp(): array
     {
@@ -93,13 +96,8 @@ final class CustomerSalesNotesTable extends PowerGridComponent
     public function edit(int $id): void
     {
         Gate::authorize('payments.customer.create');
-        DB::transaction(function () use ($id): void {
-            $salesNote = Document::query()->whereKey($id)
-                ->where('typedocument_id', 2)->where('estado_documento', 'VIGENTE')
-                ->where('condicion_documento', 'FINALIZADO')->lockForUpdate()->firstOrFail();
-            abort_unless($salesNote->puedePagar('FINALIZADO'), 409);
-            $salesNote->update(['condicion_documento' => 'EN PROCESO']);
-        });
+        abort_unless(Company::query()->firstOrFail()->modo_cobro === 'CAJA_CENTRAL', 403);
+        Document::query()->findOrFail($id)->devolverAlMeson();
     }
 
     public function actions($row): array
@@ -108,11 +106,6 @@ final class CustomerSalesNotesTable extends PowerGridComponent
             Button::add('payment')
                 ->icon('default-cash')               
                 ->class('px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 flex items-center justify-center')
-                ->route('payments.customer.create', ['document' => $row->id]), 
-
-             Button::add('show')
-                ->icon('default-eye')               
-                ->class('px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 flex items-center justify-center')
                 ->route('payments.customer.create', ['document' => $row->id]), 
 
            Button::add('edit')
@@ -133,6 +126,21 @@ final class CustomerSalesNotesTable extends PowerGridComponent
                     ]
                 ),
                     
+        ];
+    }
+
+    public function actionRules(): array
+    {   
+       
+       return [
+            // Hide button edit for ID 1
+            Rule::button('payment')
+                ->hide()
+                ->when(fn() => $this->entity === 'cash'),                
+            Rule::button('edit')
+                ->hide()
+                ->when(fn() => $this->entity === 'cash'),     
+                          
         ];
     }
 

@@ -7,8 +7,16 @@ use Illuminate\Http\Request;
 class SalesNoteController extends Controller
 {
     
-    public function index()
+    public function index(Request $request)
     {
-        return view('sales-notes.index');
+        $route      = $request->route();
+        $hasParams  = ! empty($route->parameters());
+
+        $entity = match ($route->getName()) {
+                'cashs.customers.sales-note.index'   => 'cash',                
+            };
+
+
+        return view('sales-notes.customers.index',compact('entity'));
     }
 }
