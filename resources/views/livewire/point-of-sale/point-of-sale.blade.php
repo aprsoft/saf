@@ -9,7 +9,7 @@
 
         <livewire:documents.document-type-selector type="CAJA_CENTRAL" :caja-central="true" :tipo-documento="$tipoDocumento" />
         <livewire:customers.customer-selector :caja-central="true" :cliente-id="$clienteId" :nombre-referencia="$nombreReferencia" />
-        <livewire:documents.customers.document-summary :caja-central="true" :documento-id="$documentoId" />
+        <livewire:documents.customers.document-summary :caja-central="false" :documento-id="$documentoId" />
 
         @if ($advertencia !== '')
             <p role="alert" class="text-sm text-amber-600">{{ $advertencia }}</p>
