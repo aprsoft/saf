@@ -31,12 +31,6 @@ final class RutInput
         }
     }
 
-    public static function isPartial(string $value): bool
-    {
-        return preg_match('/^[0-9]{0,8}$/D', $value) === 1
-            || preg_match('/^(?:[0-9]{1,8}|[0-9]{1,3}(?:\.[0-9]{3}){1,2})-$/D', $value) === 1;
-    }
-
     public static function display(string $value): string
     {
         $parts = explode('-', $value);

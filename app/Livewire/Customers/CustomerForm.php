@@ -23,6 +23,9 @@ class CustomerForm extends Component
             abort_if($customer->isGeneric(), 403);
             $this->customerId = $customer->id;
             $this->fields = $customer->only(array_keys($this->fields));
+            if ($this->fields['rut'] !== null && $this->fields['rut'] !== '') {
+                $this->fields['rut'] = RutInput::display($this->fields['rut']);
+            }
         } else {
             Gate::authorize('customers.create');
         }
@@ -64,22 +67,6 @@ class CustomerForm extends Component
     }
 
     public function updatedFieldsRut(): void
-    {
-        Gate::authorize($this->customerId === null ? 'customers.create' : 'customers.edit');
-        $this->resetValidation('fields.rut');
-        $value = $this->fields['rut'] ?? '';
-        if (! is_string($value)) {
-            return;
-        }
-
-        if (RutInput::isPartial($value)) {
-            return;
-        }
-
-        $this->finishRut();
-    }
-
-    public function finishRut(): void
     {
         Gate::authorize($this->customerId === null ? 'customers.create' : 'customers.edit');
 

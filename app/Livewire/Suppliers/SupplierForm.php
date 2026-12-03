@@ -22,6 +22,9 @@ class SupplierForm extends Component
             Gate::authorize('suppliers.edit');
             $this->supplierId = $supplier->id;
             $this->fields = $supplier->only(array_keys($this->fields));
+            if ($this->fields['rut'] !== null && $this->fields['rut'] !== '') {
+                $this->fields['rut'] = RutInput::display($this->fields['rut']);
+            }
         } else {
             Gate::authorize('suppliers.create');
         }
@@ -57,22 +60,6 @@ class SupplierForm extends Component
     }
 
     public function updatedFieldsRut(): void
-    {
-        Gate::authorize($this->supplierId === null ? 'suppliers.create' : 'suppliers.edit');
-        $this->resetValidation('fields.rut');
-        $value = $this->fields['rut'] ?? '';
-        if (! is_string($value)) {
-            return;
-        }
-
-        if (RutInput::isPartial($value)) {
-            return;
-        }
-
-        $this->finishRut();
-    }
-
-    public function finishRut(): void
     {
         Gate::authorize($this->supplierId === null ? 'suppliers.create' : 'suppliers.edit');
 
