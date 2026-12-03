@@ -22,17 +22,16 @@ class EditCompany extends Component
     public function mount(): void
     {
         Gate::authorize('configuration.edit');
-    }
 
-    public function selectCompany(int $companyId): void
-    {
-        Gate::authorize('configuration.edit');
+        $companies = Company::query()->limit(2)->get();
 
-        $company = Company::query()->findOrFail($companyId);
+        if ($companies->count() !== 1) {
+            return;
+        }
+
+        $company = $companies->first();
         $this->companyId = $company->id;
         $this->fields = $company->only(array_keys($this->fieldRules()));
-        $this->apikey = '';
-        $this->resetValidation();
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -57,7 +56,11 @@ class EditCompany extends Component
     public function save(): void
     {
         Gate::authorize('configuration.edit');
-        $company = Company::query()->findOrFail($this->companyId);
+        abort_unless($this->companyId !== null, 409);
+
+        $companies = Company::query()->limit(2)->get();
+        abort_unless($companies->count() === 1 && $companies->first()->id === $this->companyId, 409);
+        $company = $companies->first();
 
         $rules = ['apikey' => ['nullable', 'string', 'max:255']];
         foreach ($this->fieldRules() as $field => $fieldRules) {
@@ -80,7 +83,7 @@ class EditCompany extends Component
         Gate::authorize('configuration.edit');
 
         return view('livewire.companies.edit-company', [
-            'companies' => Company::query()->orderBy('razon_social')->get(['id', 'razon_social', 'rut_emisor']),
+            'companyCount' => $this->companyId === null ? Company::query()->limit(2)->count() : 1,
         ]);
     }
 }

@@ -3,24 +3,15 @@
         <div role="status" class="alert alert-success">{{ session('success') }}</div>
     @endif
 
-    <x-card title="Configuración de empresa" shadow>
-        <p class="mb-4 text-sm text-base-content/60">Selecciona la empresa que deseas configurar.</p>
-        <label for="configuration-company" class="label">Empresa</label>
-        <select id="configuration-company" class="select w-full" wire:change="selectCompany($event.target.value)"
-                wire:loading.attr="disabled">
-            <option value="" disabled @selected($companyId === null)>Selecciona una empresa</option>
-            @foreach ($companies as $company)
-                <option value="{{ $company->id }}" wire:key="company-{{ $company->id }}" @selected($companyId === $company->id)>
-                    {{ $company->razon_social }} — {{ $company->rut_emisor }}
-                </option>
-            @endforeach
-        </select>
-        @if ($companies->isEmpty())
-            <p class="mt-3 text-sm text-base-content/60">No hay empresas registradas para configurar.</p>
-        @endif
-    </x-card>
-
-    @if ($companyId !== null)
+    @if ($companyId === null)
+        <x-card title="Configuración de empresa" shadow>
+            @if ($companyCount === 0)
+                <p class="text-sm text-base-content/60">No hay empresas registradas para configurar.</p>
+            @else
+                <p role="alert" class="text-sm text-error">Existe más de una empresa registrada. No es posible editar la configuración.</p>
+            @endif
+        </x-card>
+    @else
         <x-form wire:submit="save" wire:key="company-form-{{ $companyId }}">
             <x-card title="Datos de la empresa" shadow>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">

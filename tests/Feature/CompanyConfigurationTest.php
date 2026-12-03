@@ -53,29 +53,28 @@ it('shows the configuration page and support menu to authorized users', function
         ->toContainEqual(collect(MenuHelper::getSupportItems())->firstWhere('name', 'Configuración'));
 });
 
-it('updates only the selected company and preserves its hidden API key', function () {
-    $other = configurationCompany();
+it('loads the only company directly and preserves its hidden API key', function () {
     $company = configurationCompany();
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
-        ->assertSet('companyId', null)
-        ->call('selectCompany', $company->id)
+        ->assertSet('companyId', $company->id)
+        ->assertSee('Datos de la empresa')
+        ->assertDontSee('Selecciona una empresa')
         ->assertSet('apikey', '')
         ->assertDontSee('clave-ficticia')
         ->set('fields.razon_social', 'Empresa actualizada')
         ->set('fields.modo_cobro', 'CAJA_INTEGRADA')
-        ->set('fields.id', $other->id)
+        ->set('fields.id', $company->id + 1)
         ->call('save')->assertHasNoErrors()
         ->assertSee('Configuración guardada correctamente.');
     expect($company->refresh()->razon_social)->toBe('Empresa actualizada');
     expect($company->modo_cobro)->toBe('CAJA_INTEGRADA');
     expect($company->apikey)->toBe('clave-ficticia');
-    expect($other->refresh()->razon_social)->toBe('Empresa de prueba');
+    expect($company->id)->not->toBeNull();
 });
 
 it('replaces the API key and clears it from component state', function () {
     $company = configurationCompany();
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
-        ->call('selectCompany', $company->id)
         ->set('apikey', 'nueva-clave-ficticia')
         ->call('save')->assertHasNoErrors()->assertSet('apikey', '');
     expect($company->refresh()->apikey)->toBe('nueva-clave-ficticia');
@@ -86,10 +85,10 @@ it('saves the checkout mode without the removed point of sale field', function (
     $company->update(['modo_cobro' => $initialMode]);
 
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
-        ->call('selectCompany', $company->id)
         ->set('fields.modo_cobro', $selectedMode)
-        ->call('save')->assertHasNoErrors()
-        ->call('selectCompany', $company->id)
+        ->call('save')->assertHasNoErrors();
+
+    Livewire::actingAs(configurationUser())->test(EditCompany::class)
         ->assertSet('fields.modo_cobro', $selectedMode);
 
     expect($company->refresh()->modo_cobro)->toBe($selectedMode);
@@ -102,7 +101,6 @@ it('rejects invalid company settings without saving', function (string $field, m
     $company = configurationCompany();
     $original = $company->refresh()->getAttributes();
     Livewire::actingAs(configurationUser())->test(EditCompany::class)
-        ->call('selectCompany', $company->id)
         ->set('fields.'.$field, $value)
         ->call('save')->assertHasErrors('fields.'.$field);
     expect($company->refresh()->getAttributes())->toBe($original);
@@ -119,9 +117,31 @@ it('rechecks permission before saving', function () {
     $company = configurationCompany();
     $user = configurationUser();
     $component = Livewire::actingAs($user)->test(EditCompany::class)
-        ->call('selectCompany', $company->id)
         ->set('fields.razon_social', 'No autorizado');
     $user->syncRoles([]);
     $component->call('save')->assertForbidden();
+    expect($company->refresh()->razon_social)->toBe('Empresa de prueba');
+});
+
+it('blocks editing when more than one company exists', function () {
+    $company = configurationCompany();
+    configurationCompany();
+
+    Livewire::actingAs(configurationUser())->test(EditCompany::class)
+        ->assertSet('companyId', null)
+        ->assertSee('Existe más de una empresa registrada')
+        ->assertDontSee('Guardar configuración')
+        ->call('save')->assertStatus(409);
+
+    expect($company->refresh()->razon_social)->toBe('Empresa de prueba');
+});
+
+it('blocks saving when another company appears after mounting', function () {
+    $company = configurationCompany();
+    $component = Livewire::actingAs(configurationUser())->test(EditCompany::class)
+        ->set('fields.razon_social', 'No autorizado');
+    configurationCompany();
+
+    $component->call('save')->assertStatus(409);
     expect($company->refresh()->razon_social)->toBe('Empresa de prueba');
 });
