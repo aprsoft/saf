@@ -72,13 +72,18 @@ class CustomerForm extends Component
             return;
         }
 
-        // Without a separator, eight digits may still be an incomplete RUT.
-        $raw = str_replace(['.', ' ', '-'], '', $value);
-        if (! preg_match('/^[0-9.]+-[0-9kK]$/D', $value) && strlen($raw) < 9 && ! preg_match('/[kK]$/D', $raw)) {
+        if (RutInput::isPartial($value)) {
             return;
         }
 
-        if ($this->validateRut()) {
+        $this->finishRut();
+    }
+
+    public function finishRut(): void
+    {
+        Gate::authorize($this->customerId === null ? 'customers.create' : 'customers.edit');
+
+        if ($this->validateRut() && $this->fields['rut'] !== null) {
             $this->fields['rut'] = RutInput::display($this->fields['rut']);
         }
     }
@@ -86,7 +91,7 @@ class CustomerForm extends Component
     private function validateRut(): bool
     {
         $this->resetValidation('fields.rut');
-        $this->validate(['fields.rut' => ['nullable', 'string', 'max:20']]);
+        $this->validate(['fields.rut' => ['nullable', 'string', 'max:12']]);
         $value = trim($this->fields['rut'] ?? '');
         if ($value === '') {
             $this->fields['rut'] = null;

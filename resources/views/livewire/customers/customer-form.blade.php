@@ -4,7 +4,7 @@
             <h3 id="customer-identification" class="text-base font-semibold text-gray-900 dark:text-white">Identificación</h3>
         </div>
         <div class="grid grid-cols-1 items-end gap-x-4 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
-            <x-input label="RUT" wire:model.live.debounce.500ms="fields.rut" />
+            <x-input label="RUT" maxlength="12" wire:model.live.debounce.500ms="fields.rut" wire:blur="finishRut" />
             <x-input label="Nombres / razón social" wire:model="fields.nombres" />
             <x-input label="Apellido paterno" wire:model="fields.apellido_paterno" />
             <x-input label="Apellido materno" wire:model="fields.apellido_materno" />
