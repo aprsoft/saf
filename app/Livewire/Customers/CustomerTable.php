@@ -4,7 +4,7 @@ namespace App\Livewire\Customers;
 
 use App\Models\Customer;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Attributes\On;
+use Illuminate\Support\Facades\Gate;
 use PowerComponents\LivewirePowerGrid\Button;
 use PowerComponents\LivewirePowerGrid\Column;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
@@ -34,6 +34,8 @@ final class CustomerTable extends PowerGridComponent
 
     public function datasource(): Builder
     {
+        Gate::authorize('customers.index');
+
         return Customer::query()->where('nombres', '!=', 'CLIENTE GENERICO');
     }
 
@@ -66,20 +68,16 @@ final class CustomerTable extends PowerGridComponent
         ];
     }
 
-    #[On('edit')]
-    public function edit($rowId): void
-    {
-        $this->js('alert('.$rowId.')');
-    }
-
     public function actions(Customer $row): array
     {
+        Gate::authorize('customers.index');
+
         return [
-            Button::add('show')
+            Button::add('show')->can(Gate::allows('customers.show'))
                 ->icon('default-eye')
                 ->class('px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 flex items-center justify-center')
                 ->route('customers.show', ['customer' => $row->id]),
-            Button::add('edit')
+            Button::add('edit')->can(Gate::allows('customers.edit') && ! $row->isGeneric())
                 ->icon('default-pencil')
                 ->class('px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 flex items-center justify-center')
                 ->route('customers.edit', ['customer' => $row->id]),

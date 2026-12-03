@@ -52,6 +52,11 @@ class Customer extends Model
 
 //-------------------------- functions --------------------------//
 
+public function isGeneric(): bool
+    {
+        return $this->id === 1 || $this->getRawOriginal('rut') === '66666666-6' || $this->nombres === 'CLIENTE GENERICO';
+    }
+
 public function isCompany(): bool
 	{
         return ($this->condicion_cliente === 'EMPRESA')? true:false;

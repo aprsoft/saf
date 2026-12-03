@@ -55,6 +55,10 @@ class AdminRolePermissionSeeder extends Seeder
         // Permisos nuevos: registrar sin asignar automáticamente.
         $newPermissions = [
             'configuration.edit',
+            'customers.index',
+            'customers.show',
+            'customers.create',
+            'customers.edit',
             'point-of-sale.show',
 
             // Documentos comunes
