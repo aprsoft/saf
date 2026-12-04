@@ -18,3 +18,19 @@ it('preserves the total of a generic detail without inventing tax amounts', func
     expect($detail['QtyItem'])->toBe(1)->and($detail['MontoItem'])->toBe(100)
         ->and($detail['ivaItem'])->toBeNull()->and($detail['es_generico'])->toBeTrue();
 });
+
+it('maps text into the existing description instead of integer columns', function () {
+    $rows = DteSupplierMapper::details([
+        'Encabezado' => ['IdDoc' => ['TipoDTE' => 34], 'Totales' => ['MntExe' => 100, 'MntTotal' => 100]],
+        'Detalle' => [['NroLinDet' => 1, 'NmbItem' => 'Producto', 'DscItem' => 'Descripción', 'UnmdItem' => 'KG', 'QtyItem' => 1, 'PrcItem' => 100, 'MontoItem' => 100]],
+    ]);
+    expect($rows[0]['detalle'])->toBe('Producto | Descripción | KG')
+        ->and($rows[0]['DscItem'])->toBeNull()->and($rows[0]['UnmdItem'])->toBeNull();
+});
+
+it('rejects fractional prices rather than silently truncating them', function () {
+    DteSupplierMapper::details([
+        'Encabezado' => ['IdDoc' => ['TipoDTE' => 34], 'Totales' => ['MntExe' => 100, 'MntTotal' => 100]],
+        'Detalle' => [['NroLinDet' => 1, 'NmbItem' => 'Producto', 'QtyItem' => 2, 'PrcItem' => 50.25, 'MontoItem' => 100]],
+    ]);
+})->throws(InvalidArgumentException::class);

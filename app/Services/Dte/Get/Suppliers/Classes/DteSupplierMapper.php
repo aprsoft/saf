@@ -43,6 +43,12 @@ final class DteSupplierMapper
 
     public static function generic(array $totals): array
     {
+        foreach (['MntTotal', 'MntNeto', 'MntExe', 'IVA'] as $key) {
+            if ($key === 'MntTotal' || isset($totals[$key])) {
+                self::integer($totals[$key] ?? null, $key, $key === 'IVA' ? 2147483647 : 4294967295);
+            }
+        }
+
         return [
             'nroLinDet' => 1, 'detalle' => 'DETALLE GENÉRICO', 'QtyItem' => 1,
             'product_service_id' => null, 'es_generico' => true,
@@ -96,14 +102,41 @@ final class DteSupplierMapper
                 $allocated = $target;
             }
             $price = $line['PrcItem'] ?? null;
+            $grossPrice = $price === null ? null : ($isExempt ? $price : round((float) $price * (1 + ($net > 0 ? $vat / $net : 0)), 6));
+            foreach (['PrcItem' => $price, 'PrcItem bruto' => $grossPrice, 'MontoItem' => $amount + $lineVat,
+                'DescuentoPct' => $line['DescuentoPct'] ?? null, 'DescuentoMonto' => $line['DescuentoMonto'] ?? null,
+                'RecargoPct' => $line['RecargoPct'] ?? null, 'RecargoMonto' => $line['RecargoMonto'] ?? null,
+                'TasaIVA' => $totals['TasaIVA'] ?? null, 'NroLinDet' => $number, 'IVA' => $lineVat] as $key => $value) {
+                if ($value !== null) {
+                    self::integer($value, $key, $key === 'IVA' ? 2147483647 : 4294967295);
+                }
+            }
+            $quantity = $line['QtyItem'] ?? null;
+            if ($quantity !== null && (! is_numeric($quantity) || ! is_finite((float) $quantity) || (float) $quantity < 0
+                || abs(unpack('f', pack('f', (float) $quantity))[1] - (float) $quantity) > 0.0000005)) {
+                throw new InvalidArgumentException('Cantidad no representable en details.QtyItem');
+            }
+            // Preserve textual fields in the existing description column, not integer columns.
+            $description = $line['NmbItem'];
+            foreach (['DscItem', 'UnmdItem'] as $key) {
+                if (isset($line[$key]) && $line[$key] !== '') {
+                    if (! is_string($line[$key])) {
+                        throw new InvalidArgumentException('Campo textual inválido: '.$key);
+                    }
+                    $description .= ' | '.$line[$key];
+                }
+            }
+            if (mb_strlen($description) > 191) {
+                throw new InvalidArgumentException('Descripción excede capacidad de details.detalle');
+            }
             $rows[$number] = [
-                'nroLinDet' => $number, 'detalle' => $line['NmbItem'], 'DscItem' => $line['DscItem'] ?? null,
-                'QtyItem' => $line['QtyItem'] ?? null, 'UnmdItem' => $line['UnmdItem'] ?? null,
+                'nroLinDet' => $number, 'detalle' => $description, 'DscItem' => null,
+                'QtyItem' => $line['QtyItem'] ?? null, 'UnmdItem' => null,
                 'IndExe' => $line['IndExe'] ?? null, 'DescuentoPct' => $line['DescuentoPct'] ?? null,
                 'DescuentoMonto' => $line['DescuentoMonto'] ?? null, 'RecargoPct' => $line['RecargoPct'] ?? null,
                 'RecargoMonto' => $line['RecargoMonto'] ?? null,
                 'PrcNetoItem' => $isExempt ? null : $price, 'PrcExeItem' => $isExempt ? $price : null,
-                'PrcItem' => $price === null ? null : ($isExempt ? $price : round((float) $price * (1 + ($net > 0 ? $vat / $net : 0)), 6)),
+                'PrcItem' => $grossPrice,
                 'MontoNetoItem' => $isExempt ? 0 : $amount, 'MontoExeItem' => $isExempt ? $amount : 0,
                 'ivaItem' => $lineVat, 'MontoItem' => $amount + $lineVat,
                 'porcentaje_iva' => $isExempt ? 0 : ($totals['TasaIVA'] ?? null),
@@ -115,5 +148,12 @@ final class DteSupplierMapper
         }
 
         return array_values($rows);
+    }
+    private static function integer(mixed $value, string $field, int $max): void
+    {
+        if (! is_numeric($value) || ! is_finite((float) $value) || (float) $value < 0
+            || (float) $value > $max || floor((float) $value) !== (float) $value) {
+            throw new InvalidArgumentException('Valor no representable en estructura original de details: '.$field);
+        }
     }
 }
