@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Dte\Suppliers\Classes;
+namespace App\Services\Dte\Get\Suppliers\Classes;
 
 use Illuminate\Contracts\Support\Arrayable;
 
@@ -10,25 +10,17 @@ final class DteResponse implements Arrayable
 {
     public function __construct(
         public readonly bool $accepted,
-        public readonly ?int $document_id = null,
-        public readonly ?int $folio = null,
-        public readonly ?string $xml = null,
         public readonly ?string $message = null,
-        public readonly ?array $warnings = null,
-        public readonly ?array $errors = null,
+        public readonly ?int $statusCode = null,
+        public readonly array $data = [],
+        public readonly array $errors = [],
+        public readonly ?int $current_page = null,
+        public readonly ?int $last_page = null,
+        public readonly ?int $total = null,
     ) {}
 
-    /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return array_filter([
-            'accepted' => $this->accepted,
-            'document_id' => $this->document_id,
-            'folio' => $this->folio,
-            'xml' => $this->xml,
-            'message' => $this->message,
-            'warnings' => $this->warnings,
-            'errors' => $this->errors,
-        ], static fn (mixed $value): bool => $value !== null);
+        return get_object_vars($this);
     }
 }
