@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Dte\Get;
+namespace App\Services\Dte\Get\Company;
 
 use App\Models\Company;
 use App\Models\Document;
@@ -20,8 +20,9 @@ class DteApiCompanieGet
 
         $curl = curl_init(); 
         curl_setopt_array($curl, array(
-            CURLOPT_URL => $url.'/74024900-2/'.$dteCode.'/'.$folio.'/'.$format,
+            // CURLOPT_URL => $url.'/74024900-2/'.$dteCode.'/'.$folio.'/'.$format,
             // CURLOPT_URL => $url.'/'.$rutEmisor.'/'.$dteCode.'/'.$folio.'/'.$format,
+             CURLOPT_URL => $url.'/74024900-2/41/53276/json',
 
             CURLOPT_RETURNTRANSFER => true,
             

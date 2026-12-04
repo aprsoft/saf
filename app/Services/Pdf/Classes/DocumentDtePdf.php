@@ -6,7 +6,7 @@ namespace App\Services\Pdf\Classes;
 
 use App\Models\Document;
 use App\Models\User;
-use App\Services\Dte\Get\DteApiCompanieGet;
+use App\Services\Dte\Get\Company\DteApiCompanieGet;
 use App\Services\Dte\Stamp\TimbrePdf417Service;
 use App\Services\Pdf\Classes\Contracts\PdfDocument;
 use Illuminate\Support\Facades\Gate;
